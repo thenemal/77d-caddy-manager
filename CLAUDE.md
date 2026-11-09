@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 LXC container `edge-proxy` (Debian 12, Caddy v2.10.2) acting as the public TLS reverse proxy for the `compagnie-lily.org` homelab. Public DNS chain: `homeN.compagnie-lily.org` → **A records pointing at the current home WAN IP** → this LXC at `192.168.45.37`. The A records are refreshed by a cron-driven updater (see "Public DNS state" below). All upstream services live on the same `192.168.45.0/24` LAN.
 
+The CT also runs the **Happy daemon** (`happy.service`), so Claude Code sessions in this repo can be started and driven from the Happy phone app. See "Happy daemon" below.
+
 The working directory `/root/caddy-manager/` holds the operational scripts (cPanel API wrapper, DNS updater) and is the local checkout of the private GitHub repo `thenemal/77d-caddy-manager`. The Caddy *configuration* still lives at `/etc/caddy/Caddyfile` and is not in this repo.
 
 ## The actual config lives outside this directory
@@ -124,6 +126,18 @@ bash cpanel-api.sh Tokens/list                                   # API token met
 `feature.dnssec: "0"` on this `subaccount_pro` plan: DNSSEC is not available on this account, so don't go looking for a DNSSEC pane as the cause of zone weirdness.
 
 **Token rotation**: `Tokens/revoke` matches by `name=` and removes **every** token sharing that name. Always create the new token with a *distinct* name (e.g. add a `-v2` or date suffix), verify it works, then revoke the old name explicitly. Reusing the name during overlap will revoke the token you just started using.
+
+## Happy daemon (phone access to Claude Code sessions)
+
+This CT is linked to the Happy app through the self-hosted relay `https://home8.compagnie-lily.org` (happy-server on CT 111). `happy` 1.2.6 is installed globally at `/usr/local/bin/happy` on **NodeSource Node 22** (Debian's Node 18 is too old). It is run by `happy.service` with `IS_SANDBOX=1`, and `happy-health.timer` restarts it when it dies. Unit sources are in `happy/`; setup steps are in `RESTORE.md` §3c.
+
+- Liveness: `HAPPY_SERVER_URL=https://home8.compagnie-lily.org happy daemon status`. Don't rely on `systemctl status happy`, which shows `active (exited)` even when the daemon is dead.
+- `happy --version` prints the Claude Code version; get the real one with `node -p "require('$(npm root -g)/happy/package.json').version"`.
+- The install takes ~1.8 GB. The rootfs was grown from 4.9 to 8.8 GB on 2026-11-09 because the first install filled the disk and stopped Caddy's access logging. Check `df -h /` before upgrading.
+- Secrets: `~/.happy/access.key` is the machine credential from `happy auth login`. Keep it at mode 600 (login creates it 644). `~/.happy/logs` contains live bearer tokens, so never paste either into issues.
+- Node comes from the NodeSource apt repo (`/etc/apt/sources.list.d/nodesource.list`, key `/etc/apt/keyrings/nodesource.gpg`). It's the second third-party apt repo here, next to Caddy's Cloudsmith repo. npm's global prefix is set to `/usr/local` in `/usr/etc/npmrc`.
+- Upgrade: `npm i -g happy@latest && npm cache clean --force && systemctl restart happy`, then re-check `happy daemon status`.
+- Disk: after the install, root is ~53% used. `/var/log/caddy` (~320 MB) is the other large consumer on this CT.
 
 ## Inspecting live state
 

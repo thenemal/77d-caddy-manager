@@ -1,0 +1,21 @@
+[Unit]
+Description=Happy Claude daemon (links this CT to the Happy app via home8 relay)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=root
+Environment=HAPPY_SERVER_URL=https://home8.compagnie-lily.org
+# Claude Code refuses --dangerously-skip-permissions as root unless sandboxed; legit inside an LXC
+Environment=IS_SANDBOX=1
+# Reap orphaned sessions from a previous daemon before starting (new daemon never adopts them)
+ExecStartPre=-/bin/sh -c 'timeout 30 /usr/local/bin/happy doctor clean </dev/null >/dev/null 2>&1 || true'
+# Wait (max 5 min, never blocks boot) until the relay answers. URL hardcoded and $$ on purpose: systemd expands $ itself
+ExecStartPre=/bin/sh -c 'for i in $$(seq 1 60); do curl -sf -o /dev/null --max-time 5 https://home8.compagnie-lily.org && exit 0; sleep 5; done; exit 0'
+ExecStart=/usr/local/bin/happy daemon start
+ExecStop=/usr/local/bin/happy daemon stop
+
+[Install]
+WantedBy=multi-user.target

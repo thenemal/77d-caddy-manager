@@ -143,7 +143,7 @@ home9.compagnie-lily.org {
 
 home8.compagnie-lily.org {
 	import handle-security
-	reverse_proxy 192.168.45.20:3005
+	reverse_proxy 192.168.45.20:3006
 }
 
 files.home8.compagnie-lily.org {

@@ -1,0 +1,10 @@
+[Unit]
+Description=Restart happy.service if the Happy daemon is not actually running
+# happy.service is Type=oneshot/RemainAfterExit, so systemd shows it "active (exited)"
+# even when the forked daemon has died. `happy daemon status` is the real liveness check.
+After=happy.service
+
+[Service]
+Type=oneshot
+Environment=HAPPY_SERVER_URL=https://home8.compagnie-lily.org
+ExecStart=/bin/sh -c 'timeout 30 /usr/local/bin/happy daemon status </dev/null 2>&1 | grep -q "Daemon is running" && exit 0; echo "happy daemon not running, restarting happy.service"; systemctl restart --no-block happy.service'

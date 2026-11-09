@@ -18,6 +18,9 @@ this host from scratch, follow `RESTORE.md`.
 
 - **Live since 2026-05-12.** All `homeN` records are direct A records, cron
   refresh runs every 5 minutes.
+- **Happy daemon live since 2026-11-09** ([#5](https://github.com/thenemal/77d-caddy-manager/issues/5)):
+  this CT shows up as a machine in the Happy app (self-hosted relay on `home8`),
+  so Claude Code sessions in this repo can be driven from the phone. Units in `happy/`.
 - **Open improvement**: drop the No-IP DDNS middleman and detect the WAN IP
   directly via an HTTP echo service. Tracked in [#1](https://github.com/thenemal/77d-caddy-manager/issues/1).
 
@@ -29,6 +32,7 @@ this host from scratch, follow `RESTORE.md`.
 | `RESTORE.md` | Ordered bare-metal bootstrap to rebuild the LXC from this repo. |
 | `caddy/Caddyfile` | Snapshot of the live `/etc/caddy/Caddyfile` (12 sites). The reverse-proxy config. |
 | `caddy/caddy.service` | Reference snapshot of the stock systemd unit (unmodified). |
+| `happy/` | systemd units for the Happy daemon (`happy.service`) + its 5-min watchdog (`happy-health.{service,timer}`). See `RESTORE.md` §3c. |
 | `crontab.root` | The root crontab entry that runs the DNS updater every 5 min. |
 | `cpanel-api.sh` | Thin wrapper around o2switch cPanel UAPI. |
 | `test-dns-edit.sh` | One-shot smoke test of the write path (changes `home2` TTL only). |
